@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PARRY AI — Admin Control Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --body: #334155;
+      --muted: #64748b;
+      --cobalt: #2563eb;
+      --cobalt-hover: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--cobalt);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+    .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--ink); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      color: var(--cobalt);
+      border-bottom-color: var(--cobalt);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      margin-bottom: 16px;
+    }
+
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-weight: 700; font-size: 15px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-active { background: var(--green-soft); color: var(--green); }
+    .badge-maintenance { background: var(--amber-soft); color: var(--amber); }
+    .badge-stopped { background: var(--red-soft); color: var(--red); }
+    .badge-hidden { background: var(--slate-soft); color: var(--slate); }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--body);
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--cobalt);
+      background: #fff;
+    }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 120px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--cobalt); color: #fff; }
+    .btn-primary:hover { background: var(--cobalt-hover); }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--body); }
+    .btn-outline:hover { background: var(--subtle); }
+    .btn-danger { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; background: var(--subtle); }
+    tr:hover td { background: #f8fafc; }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 50;
+      background: var(--ink);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      display: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand" style="margin-bottom: 18px;">
+        <div class="brand-icon">P</div>
+        <div>
+          <div class="brand-title">PARRY AI Admin</div>
+          <div class="brand-sub">VPS Control Portal</div>
+        </div>
+      </div>
+      <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px;">
+        Manage API keys, URLs, custom models, maintenance mode, and APK visibility in real time.
+      </p>
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" type="text" placeholder="admin" value="admin" />
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" placeholder="Enter admin password" />
+      <button id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 14px;">Sign In</button>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">P</div>
+        <div>
+          <div class="brand-title">PARRY AI Admin</div>
+          <div class="brand-sub">Live VPS API & Model Manager</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button class="btn btn-outline btn-sm" onclick="loadState()">Refresh</button>
+        <button class="btn btn-outline btn-sm" onclick="changePassword()">Credentials</button>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="providers" onclick="switchTab('providers')">Built-in Providers</button>
+        <button class="tab-btn" data-tab="custom" onclick="switchTab('custom')">Custom APIs <span id="customCount"></span></button>
+        <button class="tab-btn" data-tab="models" onclick="switchTab('models')">All Models <span id="modelsCount"></span></button>
+      </div>
+
+      <section id="tab-providers">
+        <div class="provider-grid" id="providersGrid"></div>
+      </section>
+
+      <section id="tab-custom" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="customFormTitle">Add New OpenAI-Compatible API</div>
+              <div class="card-sub">Immediately available to your APK &amp; PC EXE without rebuilding.</div>
+            </div>
+            <button class="btn btn-outline btn-sm hidden" id="cancelEditBtn" onclick="resetCustomForm()">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="customId" />
+          <div class="row">
+            <div>
+              <label>Display Name</label>
+              <input id="customName" placeholder="e.g. Mistral Large" />
+            </div>
+            <div>
+              <label>Provider Label</label>
+              <input id="customProvider" placeholder="e.g. Mistral AI" />
+            </div>
+            <div>
+              <label>Model ID</label>
+              <input id="customModelId" placeholder="e.g. mistral-large-latest" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Base URL</label>
+              <input id="customBaseUrl" placeholder="https://api.mistral.ai/v1" />
+            </div>
+            <div>
+              <label>API Key</label>
+              <input id="customApiKey" type="password" placeholder="Paste API key (leave blank to keep existing)" />
+            </div>
+            <div>
+              <label>Status</label>
+              <select id="customStatus">
+                <option value="active">Active (Live)</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="stopped">Stopped</option>
+                <option value="hidden">Hidden from APK</option>
+              </select>
+            </div>
+          </div>
+          <label>Maintenance Message (shown when status is Maintenance)</label>
+          <input id="customMaintMsg" placeholder="This API is currently under maintenance." />
+          <div style="margin-top: 14px;">
+            <button class="btn btn-primary" onclick="saveCustomApi()">Save Custom API</button>
+          </div>
+        </div>
+
+        <div class="provider-grid" id="customList"></div>
+      </section>
+
+      <section id="tab-models" class="hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom: 14px;">
+            <div>
+              <input id="modelSearch" placeholder="Search models by name, ID, or provider..." oninput="renderModelsTable()" />
+            </div>
+            <div style="max-width: 220px;">
+              <select id="modelProviderFilter" onchange="renderModelsTable()">
+                <option value="All">All Providers</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Provider</th>
+                  <th>Model ID</th>
+                  <th>Control Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="modelsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let adminToken = sessionStorage.getItem('parry_admin_token') || '';
+    let state = { providers: {}, customApis: [], modelOverrides: {}, rawCatalogue: [], visibleCount: 0 };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (adminToken) headers['x-admin-token'] = adminToken;
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        logout();
+        throw new Error(data.message || 'Session expired.');
+      }
+      if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      return data;
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', login);
+    document.getElementById('loginPassword').addEventListener('keydown', e => {
+      if (e.key === 'Enter') login();
+    });
+
+    async function login() {
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      try {
+        const data = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+        adminToken = data.token;
+        sessionStorage.setItem('parry_admin_token', adminToken);
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function logout() {
+      adminToken = '';
+      sessionStorage.removeItem('parry_admin_token');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      ['providers', 'custom', 'models'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+      });
+    }
+
+    async function loadState() {
+      try {
+        state = await api('/api/admin/state');
+        document.getElementById('customCount').textContent = `(${(state.customApis || []).length})`;
+        document.getElementById('modelsCount').textContent = `(${(state.rawCatalogue || []).length})`;
+        renderStats();
+        renderProviders();
+        renderCustomApis();
+        populateModelFilter();
+        renderModelsTable();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function badgeHtml(status) {
+      const cls = `badge-${status || 'active'}`;
+      return `<span class="badge ${cls}">${status || 'active'}</span>`;
+    }
+
+    function renderStats() {
+      const provs = Object.values(state.providers || {});
+      const all = [...provs, ...(state.customApis || [])];
+      const count = st => all.filter(x => (x.status || 'active') === st).length;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total APIs</div><div class="stat-val">${all.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Active</div><div class="stat-val" style="color:var(--green)">${count('active')}</div></div>
+        <div class="stat-card"><div class="stat-label">Maintenance</div><div class="stat-val" style="color:var(--amber)">${count('maintenance')}</div></div>
+        <div class="stat-card"><div class="stat-label">Stopped</div><div class="stat-val" style="color:var(--red)">${count('stopped')}</div></div>
+        <div class="stat-card"><div class="stat-label">Hidden from APK</div><div class="stat-val" style="color:var(--slate)">${count('hidden')}</div></div>
+        <div class="stat-card"><div class="stat-label">Live APK Models</div><div class="stat-val" style="color:var(--cobalt)">${state.visibleCount || 0}</div></div>
+      `;
+    }
+
+    function countProviderModels(key) {
+      const list = state.rawCatalogue || [];
+      if (key === 'Gemini') return list.filter(m => m.provider === 'Gemini' || m.provider === 'Google Gemma').length;
+      if (key === 'ZAI') return list.filter(m => m.provider === 'Z.AI').length;
+      if (key === 'LiquidAI') return list.filter(m => m.provider === 'Liquid AI').length;
+      return list.filter(m => m.provider.toLowerCase().includes(key.toLowerCase())).length;
+    }
+
+    function viewProviderModels(key) {
+      switchTab('models');
+      const select = document.getElementById('modelProviderFilter');
+      const match = [...select.options].find(o =>
+        o.value.toLowerCase().includes(key.toLowerCase()) ||
+        (key === 'ZAI' && o.value === 'Z.AI') ||
+        (key === 'LiquidAI' && o.value === 'Liquid AI')
+      );
+      select.value = match ? match.value : 'All';
+      renderModelsTable();
+    }
+
+    function renderProviders() {
+      const grid = document.getElementById('providersGrid');
+      grid.innerHTML = Object.entries(state.providers || {}).map(([key, cfg]) => `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">${cfg.label || key}</div>
+              <div class="card-sub">Key: ${cfg.hasKey ? cfg.maskedKey : 'Not configured'} • ${countProviderModels(key)} models</div>
+            </div>
+            ${badgeHtml(cfg.status)}
+          </div>
+          <label>Status</label>
+          <select id="prov-status-${key}">
+            <option value="active" ${cfg.status === 'active' ? 'selected' : ''}>Active (Running)</option>
+            <option value="maintenance" ${cfg.status === 'maintenance' ? 'selected' : ''}>Maintenance</option>
+            <option value="stopped" ${cfg.status === 'stopped' ? 'selected' : ''}>Stopped</option>
+            <option value="hidden" ${cfg.status === 'hidden' ? 'selected' : ''}>Hidden from APK</option>
+          </select>
+          <label>Base URL</label>
+          <input id="prov-url-${key}" value="${escapeAttr(cfg.baseUrl || '')}" />
+          <label>API Key (leave blank to keep existing)</label>
+          <input id="prov-key-${key}" type="password" placeholder="${cfg.hasKey ? cfg.maskedKey : 'Enter API key'}" />
+          <label>Default Model</label>
+          <input id="prov-model-${key}" value="${escapeAttr(cfg.defaultModel || '')}" />
+          <label>Maintenance Message</label>
+          <input id="prov-maint-${key}" value="${escapeAttr(cfg.maintenanceMessage || '')}" />
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <button class="btn btn-primary btn-sm" onclick="saveProvider('${key}')">Save Changes</button>
+            <button class="btn btn-outline btn-sm" onclick="viewProviderModels('${key}')">View Models (${countProviderModels(key)})</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveProvider(key) {
+      try {
+        await api('/api/admin/provider', {
+          method: 'POST',
+          body: JSON.stringify({
+            key,
+            status: document.getElementById(`prov-status-${key}`).value,
+            baseUrl: document.getElementById(`prov-url-${key}`).value,
+            apiKey: document.getElementById(`prov-key-${key}`).value,
+            defaultModel: document.getElementById(`prov-model-${key}`).value,
+            maintenanceMessage: document.getElementById(`prov-maint-${key}`).value
+          })
+        });
+        showToast(`${key} updated & applied live.`);
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function renderCustomApis() {
+      const list = document.getElementById('customList');
+      const items = state.customApis || [];
+      if (!items.length) {
+        list.innerHTML = `<div class="card"><div class="card-sub">No custom APIs added yet. Use the form above to add any OpenAI-compatible API.</div></div>`;
+        return;
+      }
+      list.innerHTML = items.map(apiItem => `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">${escapeHtml(apiItem.name)}</div>
+              <div class="card-sub">${escapeHtml(apiItem.provider)} • ${escapeHtml(apiItem.modelId)}</div>
+            </div>
+            ${badgeHtml(apiItem.status)}
+          </div>
+          <div class="card-sub" style="margin-bottom: 6px;">URL: ${escapeHtml(apiItem.baseUrl)}</div>
+          <div class="card-sub" style="margin-bottom: 14px;">Key: ${apiItem.hasKey ? apiItem.maskedKey : 'Missing'}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick='editCustomApi(${JSON.stringify(apiItem)})'>Edit</button>
+            <button class="btn btn-outline btn-sm" onclick="testModel('${escapeAttr(apiItem.id)}')">Test</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCustomApi('${escapeAttr(apiItem.id)}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editCustomApi(item) {
+      document.getElementById('customFormTitle').textContent = `Edit ${item.name}`;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('customId').value = item.id;
+      document.getElementById('customName').value = item.name || '';
+      document.getElementById('customProvider').value = item.provider || '';
+      document.getElementById('customModelId').value = item.modelId || '';
+      document.getElementById('customBaseUrl').value = item.baseUrl || '';
+      document.getElementById('customApiKey').value = '';
+      document.getElementById('customStatus').value = item.status || 'active';
+      document.getElementById('customMaintMsg').value = item.maintenanceMessage || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCustomForm() {
+      document.getElementById('customFormTitle').textContent = 'Add New OpenAI-Compatible API';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      ['customId', 'customName', 'customProvider', 'customModelId', 'customBaseUrl', 'customApiKey', 'customMaintMsg'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('customStatus').value = 'active';
+    }
+
+    async function saveCustomApi() {
+      try {
+        await api('/api/admin/custom-api', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: document.getElementById('customId').value || undefined,
+            name: document.getElementById('customName').value,
+            provider: document.getElementById('customProvider').value,
+            modelId: document.getElementById('customModelId').value,
+            baseUrl: document.getElementById('customBaseUrl').value,
+            apiKey: document.getElementById('customApiKey').value,
+            status: document.getElementById('customStatus').value,
+            maintenanceMessage: document.getElementById('customMaintMsg').value
+          })
+        });
+        resetCustomForm();
+        showToast('Custom API saved & live.');
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function deleteCustomApi(id) {
+      try {
+        await api(`/api/admin/custom-api/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('Custom API deleted.');
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function populateModelFilter() {
+      const select = document.getElementById('modelProviderFilter');
+      const cur = select.value;
+      const providers = [...new Set((state.rawCatalogue || []).map(m => m.provider))].sort();
+      select.innerHTML = `<option value="All">All Providers</option>` +
+        providers.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('');
+      if (providers.includes(cur)) select.value = cur;
+    }
+
+    function renderModelsTable() {
+      const q = (document.getElementById('modelSearch').value || '').toLowerCase();
+      const prov = document.getElementById('modelProviderFilter').value;
+      const rows = (state.rawCatalogue || []).filter(m => {
+        const matchProv = prov === 'All' || m.provider === prov;
+        const matchQ = !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q);
+        return matchProv && matchQ;
+      });
+
+      document.getElementById('modelsTableBody').innerHTML = rows.map(m => {
+        const ov = state.modelOverrides?.[m.id]?.status || 'inherit';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(m.name)}</strong></td>
+            <td>${escapeHtml(m.provider)}</td>
+            <td><code>${escapeHtml(m.id)}</code></td>
+            <td>
+              <select style="min-width: 165px;" onchange="setModelOverride('${escapeAttr(m.id)}', this.value)">
+                <option value="inherit" ${ov === 'inherit' ? 'selected' : ''}>Inherit Provider</option>
+                <option value="active" ${ov === 'active' ? 'selected' : ''}>Active</option>
+                <option value="maintenance" ${ov === 'maintenance' ? 'selected' : ''}>Maintenance</option>
+                <option value="stopped" ${ov === 'stopped' ? 'selected' : ''}>Stopped</option>
+                <option value="hidden" ${ov === 'hidden' ? 'selected' : ''}>Hidden from APK</option>
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="testModel('${escapeAttr(m.id)}')">Test</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function setModelOverride(modelId, status) {
+      try {
+        await api('/api/admin/model-override', {
+          method: 'POST',
+          body: JSON.stringify({ modelId, status })
+        });
+        showToast(`Updated ${modelId} -> ${status}`);
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function testModel(modelId) {
+      showToast(`Testing ${modelId}...`);
+      try {
+        const res = await api('/api/admin/test', {
+          method: 'POST',
+          body: JSON.stringify({ modelId })
+        });
+        showToast(`OK (${res.duration}ms): ${String(res.message).slice(0, 60)}`);
+      } catch (e) {
+        showToast(`Failed: ${e.message}`);
+      }
+    }
+
+    async function changePassword() {
+      const u = prompt('Enter Admin Username (leave blank to keep current):', state.adminUsername || 'admin');
+      if (u === null) return;
+      const p = prompt('Enter new Admin Password (leave blank to keep current):');
+      if (p === null) return;
+      if (!u.trim() && !p.trim()) return;
+      try {
+        await api('/api/admin/password', {
+          method: 'POST',
+          body: JSON.stringify({ username: u.trim(), password: p.trim() })
+        });
+        showToast('Admin credentials updated.');
+        await loadState();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    if (adminToken) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      loadState();
+    }
+  </script>
+</body>
+</html>

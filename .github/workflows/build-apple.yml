@@ -1,0 +1,48 @@
+name: Build macOS DMG & iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Package macOS DMG
+        run: |
+          mkdir -p dmg_stage
+          cp -R build/macos/Build/Products/Release/*.app dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "PARRY AI" -srcfolder dmg_stage -ov -format UDZO PARRY-AI-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PARRY-AI-macOS-DMG
+          path: PARRY-AI-macOS.dmg
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -r -y PARRY-AI-iOS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PARRY-AI-iOS-IPA
+          path: PARRY-AI-iOS-unsigned.ipa

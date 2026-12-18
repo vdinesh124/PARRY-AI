@@ -1,0 +1,104 @@
+====================================================================
+PARRY AI (pblproto) — VPS DEPLOYMENT & APK BUILD FULL GUIDE
+====================================================================
+
+Note: The VPS connection used SSH (Port 22), not SSL/HTTPS.
+The backend is currently running over HTTP on port 3001:
+  http://178.92.120.250:3001
+
+--------------------------------------------------------------------
+1. HOW WE CONNECTED TO THE VPS USING SSH & PASSWORD
+--------------------------------------------------------------------
+- Used Windows OpenSSH (OpenSSH_for_Windows_9.5p2) on the local PC.
+- To pass the SSH password non-interactively in PowerShell:
+  1) Created a temporary batch file (`askpass.bat`):
+     @echo off
+     echo <YOUR_VPS_PASSWORD>
+  2) Set environment variables and ran SSH / SCP commands:
+     $env:SSH_ASKPASS = "<path-to>\askpass.bat"
+     $env:SSH_ASKPASS_REQUIRE = "force"
+     $env:DISPLAY = "1"
+     ssh -o StrictHostKeyChecking=no root@178.92.120.250 "<command>"
+
+--------------------------------------------------------------------
+2. REQUIREMENTS ON THE VPS (EXISTING & INSTALLED)
+--------------------------------------------------------------------
+Already installed on the VPS (Ubuntu / Linux 7.0.14-28-pve, 4.0 GiB RAM):
+- Node.js : v18.19.1
+- npm     : 9.2.0
+- Nginx   : 1.24.0
+- PM2     : 7.1.2
+
+Uploaded & installed on the VPS:
+- Created directory: /opt/parry-backend
+- Uploaded files via SCP:
+  - backend/server.js
+  - backend/package.json
+  - backend/package-lock.json
+  - backend/.env
+- Upload commands:
+  ssh -o StrictHostKeyChecking=no root@178.92.120.250 "mkdir -p /opt/parry-backend"
+  scp -o StrictHostKeyChecking=no backend/server.js backend/package.json backend/package-lock.json backend/.env root@178.92.120.250:/opt/parry-backend/
+- Installed Node.js dependencies on the VPS (108 packages):
+  cd /opt/parry-backend && npm install --omit=dev
+
+--------------------------------------------------------------------
+
+3. HOW WE RAN & VERIFIED THE BACKEND ON THE VPS HOST
+--------------------------------------------------------------------
+- Started the Express server in the background using PM2 and saved the process list:
+  cd /opt/parry-backend
+  pm2 start server.js --name parry-backend
+  pm2 save
+- Verification commands:
+  pm2 list
+  curl -s http://127.0.0.1:3001/
+  curl.exe -s http://178.92.120.250:3001/
+- Verified output:
+  {"status":"success","message":"PARRY AI backend is running.", ...}
+  (/api/models returns 47 models)
+
+(Optional - For SSL/HTTPS later: Point a domain name to 178.92.120.250, configure an Nginx reverse proxy to port 3001, and issue a certificate with Certbot.)
+
+--------------------------------------------------------------------
+4. FLUTTER PROJECT & ANDROID CONFIGURATION CHANGES
+--------------------------------------------------------------------
+1) lib/services/api_service.dart:
+   Updated baseUrl from the local LAN IP (192.168.0.102:3001) to the VPS IP:
+   return 'http://178.92.120.250:3001';
+
+2) android/app/src/main/AndroidManifest.xml:
+   Added internet permission and cleartext HTTP support for the release APK:
+   <uses-permission android:name="android.permission.INTERNET" />
+   <application ... android:usesCleartextTraffic="true">
+
+3) android/local.properties:
+   Updated local SDK paths:
+   flutter.sdk=C:\\src\\flutter
+   sdk.dir=C:\\Users\\DINESH\\AppData\\Local\\Android\\Sdk
+
+--------------------------------------------------------------------
+5. LOCAL PC SETUP & APK BUILD STEPS
+--------------------------------------------------------------------
+1) Installed Flutter SDK:
+   git clone https://github.com/flutter/flutter.git -b stable --depth 1 C:\src\flutter
+   C:\src\flutter\bin\flutter.bat --version --suppress-analytics
+   (Installed: Flutter 3.50.3, Dart 3.14.3)
+
+2) Enabled Windows Developer Mode:
+   Turned ON Developer Mode in Windows Settings -> System -> For developers
+   (required by Flutter on Windows for plugin symlink support).
+
+3) Fixed Gradle 9.5.0 Download (avoided Java IPv6 connection timeout):
+   curl.exe -4 -L -o "%USERPROFILE%\.gradle\wrapper\dists\gradle-9.5.0-all\aca6g93cdtcf0oapcfka748qh\gradle-9.5.0-all.zip" https://services.gradle.org/distributions/gradle-9.5.0-all.zip
+
+4) Built the Release APK:
+   $env:JAVA_TOOL_OPTIONS='-Djava.net.preferIPv4Stack=true'
+   C:\src\flutter\bin\flutter.bat pub get
+   C:\src\flutter\bin\flutter.bat build apk --release
+   (Gradle automatically installed NDK 28.2.13676358 & Android SDK Platform 36)
+
+5) Final Output APK:
+   C:\Users\DINESH\Downloads\pblproto\pblproto\build\app\outputs\flutter-apk\app-release.apk
+   Size: 47.3 MB (49,582,523 bytes)
+====================================================================
